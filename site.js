@@ -1,8 +1,7 @@
 // Viji's Beauty Salon: small, dependency-free scripts.
-const SALON_WHATSAPP = '14082554800';
-const SALON_SMS = '+14082554800';
 // Booking requests are sent to the salon's booking API, which texts and emails the owner.
 const BOOKING_API = 'https://api.vijisbeautysalon.com/api/book';
+const CONTACT_API = 'https://api.vijisbeautysalon.com/api/contact';
 
 // Mobile menu
 const menuBtn = document.querySelector('.menu');
@@ -28,11 +27,6 @@ const flag = (form, name, bad) => {
   if (field) field.classList.toggle('invalid', bad);
   return bad;
 };
-const sendLinks = (text, wa = SALON_WHATSAPP, sms = SALON_SMS) => ({
-  wa: `https://wa.me/${wa}?text=${encodeURIComponent(text)}`,
-  // iOS uses "&body=", Android "?body="; "?&body=" works on both.
-  sms: `sms:${sms}?&body=${encodeURIComponent(text)}`,
-});
 const todayLA = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()); // YYYY-MM-DD
 const nowMinutesLA = () => {
   const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date());
@@ -130,7 +124,7 @@ if (book) {
   book.addEventListener('input', e => e.target.closest('.field')?.classList.remove('invalid'));
 }
 
-// ---- Contact form (sends through WhatsApp or SMS; no server needed)
+// ---- Contact form (sent straight to the salon through the booking API)
 const msg = document.getElementById('msg-form');
 if (msg) {
   msg.addEventListener('submit', e => {
@@ -142,12 +136,34 @@ if (msg) {
       flag(msg, 'message', String(f.get('message')).trim().length < 3),
     ];
     if (bad.some(Boolean)) { msg.querySelector('.invalid input, .invalid textarea')?.focus(); return; }
-    const text = `Hi Viji’s Beauty Salon, this is ${String(f.get('name')).trim()} (${prettyPhone(String(f.get('phone')))}).\n\n${String(f.get('message')).trim()}`;
-    const links = sendLinks(text);
-    document.getElementById('msg-wa').href = links.wa;
-    document.getElementById('msg-sms').href = links.sms;
-    document.getElementById('msg-done').hidden = false;
-    document.getElementById('msg-wa').focus();
+    const btn = document.getElementById('msg-submit');
+    const err = document.getElementById('msg-error');
+    err.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    fetch(CONTACT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: String(f.get('name')).trim(), phone: prettyPhone(String(f.get('phone'))),
+        message: String(f.get('message')).trim(), turnstileToken: f.get('cf-turnstile-response') || '',
+      }),
+    })
+      .then(r => r.json().then(body => ({ ok: r.ok, body })))
+      .then(({ ok, body }) => {
+        if (!ok) throw new Error(body.error || 'Something went wrong.');
+        msg.reset();
+        btn.hidden = true;
+        const done = document.getElementById('msg-done');
+        done.hidden = false;
+        done.focus();
+      })
+      .catch(e => {
+        err.textContent = `${e.message} You can also call us at (408) 255-4800.`;
+        err.hidden = false;
+        window.turnstile?.reset();
+      })
+      .finally(() => { btn.disabled = false; btn.textContent = 'Send message'; });
   });
   msg.addEventListener('input', e => e.target.closest('.field')?.classList.remove('invalid'));
 }
