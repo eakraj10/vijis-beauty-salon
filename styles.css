@@ -307,3 +307,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--plum);bo
 .cf-turnstile{margin:0 0 16px}
 .form-error{margin:14px 0 0;padding:12px 16px;border-radius:10px;background:#fbe9ec;color:#8a1f33;font-size:15px}
 .btn[disabled]{opacity:.7;cursor:wait;transform:none}
+/* Service photos (2026-12-09) */
+.svc-card{overflow:hidden}
+.svc-photo{width:calc(100% + 60px);max-width:none;margin:-30px -30px 8px;aspect-ratio:4/3;height:auto;object-fit:cover}
+.menu-photo{width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;border-radius:var(--r);margin-bottom:22px}
