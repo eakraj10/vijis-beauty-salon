@@ -38,6 +38,7 @@ const book = document.getElementById('book-form');
 if (book) {
   const date = document.getElementById('f-date');
   const time = document.getElementById('f-time');
+  const slots = [...time.querySelectorAll('input')];
   const service = document.getElementById('f-service');
   const confirm = document.getElementById('confirm');
   const minDate = todayLA();
@@ -49,16 +50,18 @@ if (book) {
   const wanted = new URLSearchParams(location.search).get('service');
   if (wanted && service.querySelector(`option[value="${CSS.escape(wanted)}"]`)) service.value = wanted;
 
-  // Grey out times that have already passed today
+  // Hide times that have already passed today
   const refreshTimes = () => {
     const isToday = date.value === minDate;
     const now = nowMinutesLA();
-    [...time.options].forEach(o => {
-      if (!o.value) return;
+    slots.forEach(o => {
       const [h, m] = o.value.split(':').map(Number);
       o.disabled = isToday && h * 60 + m <= now + 30;
+      if (o.disabled) o.checked = false;
+      o.closest('.slot').hidden = o.disabled;
     });
-    if (time.selectedOptions[0]?.disabled) time.value = '';
+    time.querySelectorAll('.slot-part').forEach(p => { p.hidden = !p.querySelector('input:not(:disabled)'); });
+    document.getElementById('no-times').hidden = slots.some(o => !o.disabled);
   };
   date.addEventListener('change', refreshTimes);
 
@@ -72,16 +75,16 @@ if (book) {
     const bad = [
       flag(book, 'service', !f.get('service')),
       flag(book, 'date', !f.get('date') || f.get('date') < minDate),
-      flag(book, 'time', !f.get('time') || time.selectedOptions[0]?.disabled),
+      flag(book, 'time', !f.get('time')),
       flag(book, 'name', String(f.get('name')).trim().length < 2),
       flag(book, 'phone', digits(String(f.get('phone'))).length !== 10),
     ];
     if (bad.some(Boolean)) {
-      book.querySelector('.invalid input, .invalid select')?.focus();
+      book.querySelector('.invalid input:not(:disabled), .invalid select')?.focus();
       return;
     }
     const req = {
-      service: label(service), date: niceDate(f.get('date')), time: label(time),
+      service: label(service), date: niceDate(f.get('date')), time: slots.find(o => o.checked).dataset.label,
       name: String(f.get('name')).trim(), phone: prettyPhone(String(f.get('phone'))), notes: String(f.get('notes') || '').trim(),
     };
     const btn = document.getElementById('book-submit');
