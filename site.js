@@ -1,5 +1,5 @@
 // Viji's Beauty Salon: small, dependency-free scripts.
-// Booking requests are sent to the salon's booking API, which texts and emails the owner.
+// Bookings are confirmed on submit and sent to the salon's booking API, which alerts and emails the owner.
 const BOOKING_API = 'https://api.vijisbeautysalon.com/api/book';
 const CONTACT_API = 'https://api.vijisbeautysalon.com/api/contact';
 
@@ -107,7 +107,7 @@ if (book) {
             row.append(dt, dd);
             summary.append(row);
           });
-        try { localStorage.setItem('vijis-last-request', JSON.stringify({ ...req, savedAt: new Date().toISOString() })); } catch (_) { /* storage may be blocked */ }
+        try { localStorage.setItem('vijis-last-booking', JSON.stringify({ ...req, savedAt: new Date().toISOString() })); } catch (_) { /* storage may be blocked */ }
         book.hidden = true;
         confirm.hidden = false;
         confirm.focus();
@@ -118,7 +118,7 @@ if (book) {
         err.hidden = false;
         window.turnstile?.reset();
       })
-      .finally(() => { btn.disabled = false; btn.textContent = 'Request appointment'; });
+      .finally(() => { btn.disabled = false; btn.textContent = 'Book appointment'; });
   });
 
   book.addEventListener('input', e => e.target.closest('.field')?.classList.remove('invalid'));
